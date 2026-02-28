@@ -11,9 +11,20 @@ app.get('/', (c) => {
 });
 
 app.get('/users', async (c) => {
+  const limit = Math.min(Number(c.req.query('limit')) || 50, 100);
+  const cursor = Number(c.req.query('cursor')) || undefined;
+
   try {
-    const users = await prisma.user.findMany();
-    return c.json({ users }, 200);
+    const users = await prisma.user.findMany({
+      take: limit,
+      cursor: cursor ? { id: cursor } : undefined,
+      skip: cursor ? 1 : 0,
+      orderBy: { id: 'asc' },
+    });
+
+    const nextCursor = users.length === limit ? users[users.length - 1].id : null;
+
+    return c.json({ users, nextCursor }, 200);
   } catch (error) {
     console.error('Failed to get users:', error);
     return c.json({ error: 'Failed to get users' }, 500);
