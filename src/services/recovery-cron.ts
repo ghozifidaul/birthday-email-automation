@@ -5,14 +5,6 @@ import { sendBirthdayEmail } from './email';
 
 const RECOVERY_DAYS = Number(Bun.env.RECOVERY_WINDOW_DAYS) || 3;
 
-// function getToday(): DateTime {
-//   const envDate = Bun.env.CURRENT_DATE;
-//   if (envDate) {
-//     return DateTime.fromISO(envDate, { zone: 'UTC' });
-//   }
-//   return DateTime.now().toUTC();
-// }
-
 export async function recoveryCronJob() {
   const today = DateTime.now();
   const daysToCheck = Array.from(
