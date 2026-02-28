@@ -20,6 +20,15 @@ model User {
   createdAt     DateTime @default(now())
 }
 
+model BirthdaySent {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  sentAt    DateTime @default(now())
+  year      Int
+  
+  @@unique([userId, year])
+}
+
 datasource db {
   provider = "postgresql"
 }

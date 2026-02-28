@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { prisma } from './lib/prisma';
+import { startCronJob } from './lib/cron';
 import { UserInput } from './@types/index';
+import { convertToUTC } from './utils/date-utils';
 
 const app = new Hono();
 
@@ -27,18 +29,20 @@ app.post('/user', async (c) => {
   }
 
   try {
-    const user = await prisma.user.create({
-      data: {
-        first_name: firstName,
-        last_name: lastName,
-        birthday_date: new Date(birthday),
-        timezone,
-        email,
-        location,
-      }
-    });
+    const date = convertToUTC(birthday, timezone);
+    console.log(date);
+    // const user = await prisma.user.create({
+    //   data: {
+    //     first_name: firstName,
+    //     last_name: lastName,
+    //     birthday_date: convertToUTC(birthday, timezone),
+    //     timezone,
+    //     email,
+    //     location,
+    //   }
+    // });
 
-    return c.json({ message: 'success', user }, 201);
+    return c.json({ message: 'success' }, 201);
   } catch (error) {
     console.error('Failed to create user:', error);
     return c.json({ error: 'Failed to create user' }, 500);
@@ -82,7 +86,7 @@ app.put('/user/:id', async (c) => {
       data: {
         first_name: body.firstName,
         last_name: body.lastName,
-        birthday_date: new Date(body.birthday),
+        birthday_date: convertToUTC(body.birthday, body.timezone),
         timezone: body.timezone,
         email: body.email,
         location: body.location,
@@ -97,3 +101,5 @@ app.put('/user/:id', async (c) => {
 });
 
 export default app
+
+startCronJob();
