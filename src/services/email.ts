@@ -18,15 +18,5 @@ export async function sendBirthdayEmail({email, fullName}: SendEmail) {
     }),
   });
 
-  if (res.ok) {
-    console.log("email sent successfully");
-  }
-
-  if (res.status === 400) {
-    console.log("Invalid input");
-  }
-
-  if (res.status === 500) {
-    console.log("Server error");
-  }
+  return res;
 }
