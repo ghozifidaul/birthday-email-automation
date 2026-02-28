@@ -1,8 +1,9 @@
+import { Cron } from 'croner';
 import { prisma } from "../lib/prisma";
 import birthdayCheck from "../utils/birthday-check";
 import { sendBirthdayEmail } from "./email";
 
-export async function birtdayCronJob() {
+export async function birthdayCronJob() {
   const users = await prisma.user.findMany();
 
   for (const user of users) {
@@ -23,4 +24,6 @@ export async function birtdayCronJob() {
   }
 }
 
-birtdayCronJob();
+new Cron('0 * * * *', async () => {
+  await birthdayCronJob();
+});

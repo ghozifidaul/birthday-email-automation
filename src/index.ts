@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import './services/birthday-cron';
 import { prisma } from './lib/prisma';
 import { UserInput } from './@types/index';
 
