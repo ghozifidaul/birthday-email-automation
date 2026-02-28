@@ -1,6 +1,6 @@
 import { Cron } from 'croner';
 import { DateTime } from 'luxon';
-import { prisma } from '../lib/prisma';
+import { userRepository, birthdaySentRepository } from '../repositories';
 import { sendBirthdayEmail } from './email';
 
 const RECOVERY_DAYS = Number(Bun.env.RECOVERY_WINDOW_DAYS) || 3;
@@ -9,17 +9,13 @@ const BATCH_SIZE = 100;
 export async function recoveryCronJob(now?: DateTime) {
   const today = now || DateTime.now();
   const currentYear = today.year;
-  
+
   const daysToCheck = Array.from(
     { length: RECOVERY_DAYS + 1 },
     (_, i) => today.minus({ days: i })
   );
 
-  const sentRecords = await prisma.birthdaySent.findMany({
-    where: { year: currentYear, send_status: 'SENT' },
-    select: { userId: true },
-  });
-  const sentUserIds = new Set(sentRecords.map(r => r.userId));
+  const sentUserIds = await birthdaySentRepository.findSentUserIdsByYear(currentYear);
 
   for (const date of daysToCheck) {
     const checkDay = date.day;
@@ -28,21 +24,20 @@ export async function recoveryCronJob(now?: DateTime) {
     let cursor: number | undefined;
 
     do {
-      const users = await prisma.user.findMany({
-        take: BATCH_SIZE,
-        cursor: cursor ? { id: cursor } : undefined,
-        skip: cursor ? 1 : 0,
+      const { users } = await userRepository.findMany({
+        limit: BATCH_SIZE,
+        cursor,
       });
 
       if (users.length === 0) break;
 
-      const filteredUsers = users.filter(user => {
+      const filteredUsers = users.filter((user) => {
         const userBdayInTz = DateTime.fromJSDate(user.birthday_date).setZone(user.timezone);
         return userBdayInTz.day === checkDay && userBdayInTz.month === checkMonth;
       });
 
       const emailPromises = filteredUsers
-        .filter(user => !sentUserIds.has(user.id))
+        .filter((user) => !sentUserIds.has(user.id))
         .map(async (user) => {
           const fullName = `${user.first_name} ${user.last_name}`;
           const res = await sendBirthdayEmail({
@@ -50,12 +45,10 @@ export async function recoveryCronJob(now?: DateTime) {
             fullName,
           });
 
-          return prisma.birthdaySent.create({
-            data: {
-              userId: user.id,
-              year: currentYear,
-              send_status: res.ok ? 'SENT' : 'FAILED',
-            },
+          return birthdaySentRepository.create({
+            userId: user.id,
+            year: currentYear,
+            status: res.ok ? 'SENT' : 'FAILED',
           });
         });
 
