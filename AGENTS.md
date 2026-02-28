@@ -14,7 +14,7 @@ Guidelines for agentic coding agents working in this repository.
 ```bash
 bun run dev              # Run with hot reload
 bun test                 # Run all tests
-bun test src/test.ts     # Run single test file
+bun test src/index.test  # Run single test file
 bun test -t "name"       # Run test by name pattern
 bun test --watch         # Watch mode
 bun test --coverage      # With coverage
@@ -59,6 +59,7 @@ import { type UserInput } from './@types';
 | Constants | SCREAMING_SNAKE_CASE | `MAX_RETRIES` |
 | Files | kebab-case | `user-service.ts` |
 | Test files | `.test.ts` suffix | `user.service.test.ts` |
+| Prisma fields | snake_case | `first_name`, `birthday_date` |
 
 ### Formatting
 - 2 spaces for indentation
@@ -71,7 +72,7 @@ import { type UserInput } from './@types';
 - Try-catch for sync operations that may throw
 - `.catch()` for promise chains
 - Create custom error classes for domain errors
-- Log errors with context
+- Log errors with context using `console.error`
 - Return proper HTTP error responses
 
 ```typescript
@@ -112,6 +113,41 @@ app.post('/users', async (c) => {
 - Access params via `c.req.param()`, `c.req.query()`
 - Access body via `c.req.json()` or `c.req.parseBody()`
 - Use middleware for cross-cutting concerns
+- Return status codes explicitly: `c.json(data, 200)`
+
+## Prisma Patterns
+
+- Use singleton pattern for PrismaClient (see `src/lib/prisma.ts`)
+- Prisma fields use snake_case in database, convert to camelCase in types
+- Always wrap Prisma calls in try-catch for error handling
+- Use `.catch()` for promise-based Prisma operations
+
+```typescript
+import { prisma } from './lib/prisma';
+
+async function getUser(id: number) {
+  try {
+    return await prisma.user.findUnique({ where: { id } });
+  } catch (error) {
+    console.error('Database error:', error);
+    return null;
+  }
+}
+```
+
+## Cron & Scheduled Jobs
+
+- Use `croner` package for scheduled tasks
+- Export cron functions for testing
+- Run cron jobs at module level for standalone scripts
+
+```typescript
+import { Cron } from 'croner';
+
+const job = new Cron('0 9 * * *', async () => {
+  await birthdayCronJob();
+});
+```
 
 ## Testing (bun:test)
 
@@ -147,10 +183,11 @@ describe('GET /users', () => {
 ```
 src/
 ├── index.ts          # App entry point
-├── index.test.ts     # Tests
-├── lib/              # Database & utilities
-├── services/         # Business logic
-├── @types/           # TypeScript definitions
+├── index.test.ts    # Tests
+├── lib/             # Database & utilities
+├── services/        # Business logic (email, cron)
+├── utils/           # Helper functions
+├── @types/          # TypeScript definitions
 ```
 
 ## Environment Variables
