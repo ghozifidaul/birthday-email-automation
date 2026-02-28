@@ -18,11 +18,16 @@ model User {
   email         String
   location      String?
   createdAt     DateTime @default(now())
+
+  birthdaySents BirthdaySent[]
+
+  @@index([birthday_date, timezone])
 }
 
 model BirthdaySent {
   id          Int      @id @default(autoincrement())
   userId      Int
+  user        User     @relation(fields: [userId], references: [id])
   sentAt      DateTime @default(now())
   year        Int
   send_status String   @default("SENT")
