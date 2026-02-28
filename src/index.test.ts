@@ -65,7 +65,7 @@ describe('GET /users', () => {
   });
 });
 
-describe('POST /user', () => {
+describe('POST /users', () => {
   beforeEach(() => {
     mock.restore();
   });
@@ -82,7 +82,7 @@ describe('POST /user', () => {
     }));
 
     const app = await setupApp();
-    const res = await app.request('/user', {
+    const res = await app.request('/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -112,7 +112,7 @@ describe('POST /user', () => {
     }));
 
     const app = await setupApp();
-    const res = await app.request('/user', {
+    const res = await app.request('/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -139,7 +139,7 @@ describe('POST /user', () => {
     }));
 
     const app = await setupApp();
-    const res = await app.request('/user', {
+    const res = await app.request('/users', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -157,7 +157,7 @@ describe('POST /user', () => {
   });
 });
 
-describe('DELETE /user/:id', () => {
+describe('DELETE /users/:id', () => {
   beforeEach(() => {
     mock.restore();
   });
@@ -174,7 +174,7 @@ describe('DELETE /user/:id', () => {
     }));
 
     const app = await setupApp();
-    const res = await app.request('/user/1', {
+    const res = await app.request('/users/1', {
       method: 'DELETE',
     });
 
@@ -185,7 +185,7 @@ describe('DELETE /user/:id', () => {
 
   it('should return 400 with invalid id', async () => {
     const app = await setupApp();
-    const res = await app.request('/user/abc', {
+    const res = await app.request('/users/abc', {
       method: 'DELETE',
     });
 
@@ -208,7 +208,7 @@ describe('DELETE /user/:id', () => {
     }));
 
     const app = await setupApp();
-    const res = await app.request('/user/1', {
+    const res = await app.request('/users/1', {
       method: 'DELETE',
     });
 
@@ -218,7 +218,7 @@ describe('DELETE /user/:id', () => {
   });
 });
 
-describe('PUT /user/:id', () => {
+describe('PUT /users/:id', () => {
   beforeEach(() => {
     mock.restore();
   });
@@ -235,7 +235,7 @@ describe('PUT /user/:id', () => {
     }));
 
     const app = await setupApp();
-    const res = await app.request('/user/1', {
+    const res = await app.request('/users/1', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -255,7 +255,7 @@ describe('PUT /user/:id', () => {
 
   it('should return 400 with invalid id', async () => {
     const app = await setupApp();
-    const res = await app.request('/user/abc', {
+    const res = await app.request('/users/abc', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -274,7 +274,7 @@ describe('PUT /user/:id', () => {
 
   it('should return 400 with missing fields', async () => {
     const app = await setupApp();
-    const res = await app.request('/user/1', {
+    const res = await app.request('/users/1', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -301,7 +301,7 @@ describe('PUT /user/:id', () => {
     }));
 
     const app = await setupApp();
-    const res = await app.request('/user/1', {
+    const res = await app.request('/users/1', {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
