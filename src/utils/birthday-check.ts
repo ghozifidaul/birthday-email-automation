@@ -13,7 +13,8 @@ async function birthdayCheck({ user }: BdayCheck) {
   const checkBdaySendDB = await prisma.birthdaySent.findFirst({
     where: {
       userId: user.id,
-      year: today.year
+      year: today.year,
+      send_status: "SENT",
     }
   });
 

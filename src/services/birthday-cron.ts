@@ -12,14 +12,13 @@ export async function birtdayCronJob() {
       const fullName = `${user.first_name} ${user.last_name}`;
       const res = await sendBirthdayEmail({ email: user.email, fullName });
 
-      if (res.ok) {
-        await prisma.birthdaySent.create({
-          data: {
-            userId: user.id,
-            year: new Date().getFullYear(),
-          },
-        });
-      }
+      await prisma.birthdaySent.create({
+        data: {
+          userId: user.id,
+          year: new Date().getFullYear(),
+          send_status: res.ok ? "SENT" : "FAILED",
+        },
+      });
     }
   }
 }
