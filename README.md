@@ -1,6 +1,18 @@
 # Birthday Automation
 
-A Hono-based API server that automatically sends birthday emails to users. Built with Bun, TypeScript, Prisma, and PostgreSQL.
+A Hono-based API server that automatically sends birthday emails to users.
+
+## Tech Stack
+
+- **Runtime**: [Bun](https://bun.sh) - JavaScript runtime
+- **Framework**: [Hono](https://hono.dev) - Web framework
+- **Language**: TypeScript (strict mode)
+- **Database**: Prisma with PostgreSQL
+
+## Prerequisites
+
+- [Bun](https://bun.sh) - Install via: `curl -fsSL https://bun.sh/install | bash`
+- [PostgreSQL](https://www.postgresql.org) - Ensure PostgreSQL is running locally or use a cloud provider
 
 ## Quick Start
 
