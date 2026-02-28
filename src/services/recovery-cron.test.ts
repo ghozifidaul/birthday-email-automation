@@ -1,4 +1,5 @@
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
+import { DateTime } from 'luxon';
 
 const mockUser = {
   id: 1,
@@ -17,12 +18,11 @@ describe('recoveryCronJob', () => {
   });
 
   it('should send birthday email when birthday was missed', async () => {
-    Bun.env.CURRENT_DATE = '2026-03-01';
+    const testDate = DateTime.fromISO('2026-03-01');
 
     const mockSendEmail = mock(() => Promise.resolve({ ok: true }));
-    const mockFindMany = mock(() => Promise.resolve([mockUser]));
-    const mockFindFirst = mock(() => Promise.resolve(null));
     const mockCreate = mock(() => Promise.resolve({}));
+    let callCount = 0;
 
     mock.module('./email', () => ({
       sendBirthdayEmail: mockSendEmail,
@@ -30,26 +30,29 @@ describe('recoveryCronJob', () => {
 
     mock.module('../lib/prisma', () => ({
       prisma: {
-        user: { findMany: mockFindMany },
-        birthdaySent: { findFirst: mockFindFirst, create: mockCreate },
+        user: {
+          findMany: mock(() => {
+            callCount++;
+            if (callCount === 1) return Promise.resolve([mockUser]);
+            return Promise.resolve([]);
+          }),
+        },
+        birthdaySent: { findMany: mock(() => Promise.resolve([])), create: mockCreate },
       },
     }));
 
     const { recoveryCronJob } = await import('./recovery-cron');
-    await recoveryCronJob();
+    await recoveryCronJob(testDate);
 
     expect(mockSendEmail).toHaveBeenCalled();
     expect(mockCreate).toHaveBeenCalled();
   });
 
   it('should skip user when birthday already sent', async () => {
-    Bun.env.CURRENT_DATE = '2026-03-01';
+    const testDate = DateTime.fromISO('2026-03-01');
 
     const mockSendEmail = mock(() => Promise.resolve({ ok: true }));
-    const mockFindMany = mock(() => Promise.resolve([mockUser]));
-    const mockFindFirst = mock(() =>
-      Promise.resolve({ id: 1, send_status: 'SENT' }),
-    );
+    let callCount = 0;
 
     mock.module('./email', () => ({
       sendBirthdayEmail: mockSendEmail,
@@ -57,24 +60,31 @@ describe('recoveryCronJob', () => {
 
     mock.module('../lib/prisma', () => ({
       prisma: {
-        user: { findMany: mockFindMany },
-        birthdaySent: { findFirst: mockFindFirst },
+        user: {
+          findMany: mock(() => {
+            callCount++;
+            if (callCount === 1) return Promise.resolve([mockUser]);
+            return Promise.resolve([]);
+          }),
+        },
+        birthdaySent: { 
+          findMany: mock(() => Promise.resolve([{ userId: 1 }])),
+        },
       },
     }));
 
     const { recoveryCronJob } = await import('./recovery-cron');
-    await recoveryCronJob();
+    await recoveryCronJob(testDate);
 
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
   it('should record failed status when email fails', async () => {
-    Bun.env.CURRENT_DATE = '2026-03-01';
+    const testDate = DateTime.fromISO('2026-03-01');
 
     const mockSendEmail = mock(() => Promise.resolve({ ok: false }));
-    const mockFindMany = mock(() => Promise.resolve([mockUser]));
-    const mockFindFirst = mock(() => Promise.resolve(null));
     const mockCreate = mock(() => Promise.resolve({}));
+    let callCount = 0;
 
     mock.module('./email', () => ({
       sendBirthdayEmail: mockSendEmail,
@@ -82,13 +92,19 @@ describe('recoveryCronJob', () => {
 
     mock.module('../lib/prisma', () => ({
       prisma: {
-        user: { findMany: mockFindMany },
-        birthdaySent: { findFirst: mockFindFirst, create: mockCreate },
+        user: {
+          findMany: mock(() => {
+            callCount++;
+            if (callCount === 1) return Promise.resolve([mockUser]);
+            return Promise.resolve([]);
+          }),
+        },
+        birthdaySent: { findMany: mock(() => Promise.resolve([])), create: mockCreate },
       },
     }));
 
     const { recoveryCronJob } = await import('./recovery-cron');
-    await recoveryCronJob();
+    await recoveryCronJob(testDate);
 
     expect(mockSendEmail).toHaveBeenCalled();
     expect(mockCreate).toHaveBeenCalled();
