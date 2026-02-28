@@ -5,7 +5,7 @@ Guidelines for agentic coding agents working in this repository.
 ## Project Overview
 
 - **Runtime**: Bun
-- **Framework**: Hono (Node.js web framework)
+- **Framework**: Hono
 - **Language**: TypeScript (strict mode)
 - **Database**: Prisma with PostgreSQL
 
@@ -28,28 +28,11 @@ tsc --noEmit             # TypeScript check
 - Explicit return types for public functions
 - Avoid `any`; use `unknown` when type is unknown
 - Prefer interfaces over types for object shapes
-- Use generics for reusable components
-
-```typescript
-interface User {
-  id: string;
-  name: string;
-  birthDate: Date;
-}
-
-function getUserById(id: string): User | null { }
-```
 
 ### Imports
 - Use absolute imports (no relative `../../`)
 - Order: external libraries, internal modules, types
 - Named imports over default when possible
-
-```typescript
-import { Hono } from 'hono';
-import { prisma } from './lib/prisma';
-import { type UserInput } from './@types';
-```
 
 ### Naming
 | Element | Convention | Example |
@@ -62,95 +45,62 @@ import { type UserInput } from './@types';
 | Prisma fields | snake_case | `first_name`, `birthday_date` |
 
 ### Formatting
-- 2 spaces for indentation
-- Max line length: 100 characters
-- Semicolons at statement end
-- Single quotes for strings
+- 2 spaces for indentation, max line length 100
+- Semicolons at statement end, single quotes for strings
 - Trailing commas in multiline objects/arrays
 
 ### Error Handling
-- Try-catch for sync operations that may throw
-- `.catch()` for promise chains
-- Create custom error classes for domain errors
+- Try-catch for operations that may throw
 - Log errors with context using `console.error`
-- Return proper HTTP error responses
-
-```typescript
-class ValidationError extends Error {
-  constructor(message: string) {
-    super(message);
-    this.name = 'ValidationError';
-  }
-}
-
-try {
-  await riskyOperation();
-} catch (error) {
-  if (error instanceof ValidationError) {
-    return c.json({ error: error.message }, 400);
-  }
-  console.error('Failed to:', error);
-  return c.json({ error: 'Internal server error' }, 500);
-}
-```
+- Return proper HTTP error responses with appropriate status codes
 
 ## Hono Framework
-
 ```typescript
 app.get('/users/:id', async (c) => {
   const id = c.req.param('id');
   const user = await getUser(id);
   return c.json(user);
 });
-
-app.post('/users', async (c) => {
-  const body = await c.req.json<UserInput>();
-  return c.json({ user }, 201);
-});
 ```
-
 - Use `c.text()`, `c.json()`, `c.html()` for responses
 - Access params via `c.req.param()`, `c.req.query()`
 - Access body via `c.req.json()` or `c.req.parseBody()`
-- Use middleware for cross-cutting concerns
-- Return status codes explicitly: `c.json(data, 200)`
 
-## Prisma Patterns
-
-- Use singleton pattern for PrismaClient (see `src/lib/prisma.ts`)
-- Prisma fields use snake_case in database, convert to camelCase in types
-- Always wrap Prisma calls in try-catch for error handling
-- Use `.catch()` for promise-based Prisma operations
+## Repository Pattern
+- Create repositories in `src/repositories/` directory
+- Export repository as named object with methods
+- Convert between camelCase (API) and snake_case (Prisma)
 
 ```typescript
-import { prisma } from './lib/prisma';
-
-async function getUser(id: number) {
-  try {
-    return await prisma.user.findUnique({ where: { id } });
-  } catch (error) {
-    console.error('Database error:', error);
-    return null;
-  }
-}
+export const userRepository = {
+  async create(data: { firstName: string; birthday: Date }) {
+    return prisma.user.create({
+      data: {
+        first_name: data.firstName,
+        birthday_date: data.birthday,
+      },
+    });
+  },
+};
 ```
 
-## Cron & Scheduled Jobs
+## Prisma
+- Use singleton pattern for PrismaClient (see `src/lib/prisma.ts`)
+- Prisma fields use snake_case in database
+- Use `generated/prisma/client` for types
 
+## Cron Jobs
 - Use `croner` package for scheduled tasks
-- Export cron functions for testing
-- Run cron jobs at module level for standalone scripts
+- Import at module level to register the job
 
 ```typescript
 import { Cron } from 'croner';
-
 const job = new Cron('0 9 * * *', async () => {
   await birthdayCronJob();
 });
 ```
 
 ## Testing (bun:test)
-
 ```typescript
 import { describe, it, expect, mock, beforeEach } from 'bun:test';
 
@@ -171,34 +121,31 @@ describe('GET /users', () => {
   });
 });
 ```
-
 - Write tests for all business logic
 - Use descriptive names: `should return user when valid id`
 - Follow AAA: Arrange, Act, Assert
 - Mock external dependencies with `mock.module()`
-- Test both success and error cases
 
 ## File Organization
-
 ```
 src/
-├── index.ts          # App entry point
-├── index.test.ts    # Tests
-├── lib/             # Database & utilities
-├── services/        # Business logic (email, cron)
-├── utils/           # Helper functions
-├── @types/          # TypeScript definitions
+├── index.ts              # App entry point
+├── index.test.ts        # Tests
+├── lib/prisma.ts        # Prisma client singleton
+├── services/            # Business logic (email, cron)
+├── repositories/        # Data access layer
+├── routes/              # API routes
+├── utils/               # Helper functions
+└── @types/              # TypeScript definitions
 ```
 
 ## Environment Variables
-
 - Never commit secrets to version control
 - Use `.env` for local development
-- Document required vars in `.env.example`
 - Access via `Bun.env.VARIABLE_NAME`
+- Document required vars in `.env.example`
 
 ## Git Conventions
-
 - Meaningful commit messages
 - Atomic commits (one logical change)
 - Feature branches for new features
