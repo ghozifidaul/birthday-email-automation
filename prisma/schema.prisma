@@ -21,10 +21,11 @@ model User {
 }
 
 model BirthdaySent {
-  id        Int      @id @default(autoincrement())
-  userId    Int
-  sentAt    DateTime @default(now())
-  year      Int
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  sentAt      DateTime @default(now())
+  year        Int
+  send_status String   @default("SENT")
   
   @@unique([userId, year])
 }
